@@ -247,6 +247,7 @@ def collect_theme_entry(
         raise ValueError(f"Swift source exceeds 1.5 MiB: {entry_file}")
 
     install_id = f"hot.{owner}.{theme_id}"
+    explicit_assets = set(m.get("assets", []) or []) if "theme.json" in all_files else set()
     total_rgba = 0
     file_digests: List[Dict[str, Any]] = []
     pkg_bytes = 0
@@ -261,9 +262,15 @@ def collect_theme_entry(
             dims = inspect_image_dims(data)
             if not dims or dims[0] > MAX_IMAGE_DIM or dims[1] > MAX_IMAGE_DIM:
                 raise ValueError(f"Invalid image dimensions: {rel} -> {dims}")
-            total_rgba += dims[0] * dims[1] * 4
-            if total_rgba > MAX_RGBA_BYTES:
-                raise ValueError("Total decoded image RGBA budget exceeds 24 MiB")
+            # Match iOS/Android HotThemePackageParser & theme_pkg.py: gallery preview.jpg is not decoded
+            # into runtime sprite texture memory unless explicitly declared in manifest `assets`.
+            if rel != preview_rel or rel in explicit_assets:
+                total_rgba += dims[0] * dims[1] * 4
+                if total_rgba > MAX_RGBA_BYTES:
+                    raise ValueError(
+                        f"Total decoded image RGBA budget exceeds 24 MiB "
+                        f"({total_rgba / (1024 * 1024):.2f} MiB)"
+                    )
         pkg_bytes += len(data)
         file_digests.append({
             "path": rel,
