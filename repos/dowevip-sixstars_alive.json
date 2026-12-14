@@ -2,5 +2,7 @@
   "repo": "https://github.com/dowevip/NinebotDash-Theme-SixStarsAlive",
   "subpath": "",
   "ref": "main",
-  "mirrors": []
+  "mirrors": [
+    "https://gitee.com/dowevip/NinebotDash-Theme-SixStarsAlive"
+  ]
 }
